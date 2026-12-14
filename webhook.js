@@ -13,11 +13,12 @@ const processedTransactions = new Set(); // Ganti dengan tabel/unique key databa
 
 app.post('/webhook/moowpay', (req, res) => {
   const sig = req.get('X-Signature') || '';
+  const ts = req.get('X-Timestamp') || '';
   const data = req.body && req.body.data;
 
-  // 1. Wajib verifikasi tanda tangan HMAC-SHA256 sebelum memproses order
-  if (!verifyWebhookSignature(data, sig)) {
-    return res.status(401).json({ success: false, message: 'Invalid X-Signature' });
+  // 1. Wajib verifikasi X-Timestamp (anti-replay maks 5 menit) & HMAC-SHA256 sebelum memproses order
+  if (!verifyWebhookSignature(data, sig, { timestamp: ts, maxAgeSec: 300 })) {
+    return res.status(401).json({ success: false, message: 'Invalid X-Signature or X-Timestamp' });
   }
 
   // 2. Proteksi idempotency agar transaksi tidak diproses ganda
